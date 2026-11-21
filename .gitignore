@@ -1,0 +1,17 @@
+# Datos de la empresa: NUNCA al repositorio (el catálogo se añade al .ipa en el PC)
+*.xls
+*.xlsx
+*.csv
+*.XLS
+*.CSV
+
+# Builds
+dist/
+ios/build/
+ios/Payload/
+*.ipa
+ios/*.xcodeproj/
+ios/App/Info.plist
+
+# Rutas locales
+tools/local.conf
