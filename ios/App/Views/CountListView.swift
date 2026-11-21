@@ -167,7 +167,14 @@ struct EditCountView: View {
     @EnvironmentObject private var inventory: InventoryStore
     @Environment(\.dismiss) private var dismiss
     @State private var qtyText = ""
+    @State private var recounted = false
     @FocusState private var focused: Bool
+
+    private static let timeFormat: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "dd/MM HH:mm:ss"
+        return f
+    }()
 
     var body: some View {
         NavigationStack {
@@ -190,6 +197,14 @@ struct EditCountView: View {
                     }
                 }
                 Section {
+                    LabeledContent("Hora del recuento", value: Self.timeFormat.string(from: entry.updated))
+                    Toggle("Lo he vuelto a contar ahora", isOn: $recounted)
+                } footer: {
+                    Text(recounted
+                         ? "Se guardará con la hora de ahora: Octan restará solo las ventas a partir de este momento."
+                         : "Corregir un error no cambia la hora: Octan resta las ventas hechas después de esa hora.")
+                }
+                Section {
                     Button("Quitar del recuento", role: .destructive) {
                         inventory.remove(code: entry.code)
                         dismiss()
@@ -202,7 +217,9 @@ struct EditCountView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Guardar") {
-                        if let q = Int(qtyText.trimmingCharacters(in: .whitespaces)) { inventory.setQty(code: entry.code, qty: q) }
+                        if let q = Int(qtyText.trimmingCharacters(in: .whitespaces)) {
+                            inventory.setQty(code: entry.code, qty: q, recounted: recounted)
+                        }
                         dismiss()
                     }
                     .disabled(Int(qtyText.trimmingCharacters(in: .whitespaces)) == nil)

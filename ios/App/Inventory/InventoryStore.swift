@@ -59,11 +59,14 @@ final class InventoryStore: ObservableObject {
         return qty
     }
 
-    func setQty(code: String, qty: Int) {
-        guard let i = current.entries.firstIndex(where: { $0.code == code }), current.entries[i].qty != qty else { return }
+    /// Corrige la cantidad. Octan resta las ventas hechas DESPUÉS de la hora de cada línea, así que corregir
+    /// un error no cambia la hora del recuento; solo `recounted` (lo he vuelto a contar ahora) la pone a ahora.
+    func setQty(code: String, qty: Int, recounted: Bool = false) {
+        guard let i = current.entries.firstIndex(where: { $0.code == code }) else { return }
+        guard current.entries[i].qty != qty || recounted else { return }
         push(Snapshot(code: code, before: current.entries[i], index: i))
         current.entries[i].qty = qty
-        current.entries[i].updated = Date()
+        if recounted { current.entries[i].updated = Date() }
         save()
     }
 
