@@ -6,7 +6,6 @@ struct ScanView: View {
 
     @EnvironmentObject private var catalogStore: CatalogStore
     @EnvironmentObject private var inventory: InventoryStore
-    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var scanner = ScannerController()
 
     @AppStorage("autoAdd") private var autoAdd = false
@@ -89,9 +88,7 @@ struct ScanView: View {
             scanner.setPauseOnAccept(!autoAdd)
             updateRunning()
         }
-        .onDisappear { scanner.stop() }
         .onChange(of: isActive) { _ in updateRunning() }
-        .onChange(of: scenePhase) { _ in updateRunning() }
         .onChange(of: autoAdd) { value in scanner.setPauseOnAccept(!value) }
         .onChange(of: qtyText) { value in
             let digits = String(value.filter { $0.isASCII && $0.isNumber }.prefix(6))
@@ -120,6 +117,9 @@ struct ScanView: View {
                         Rectangle()
                             .fill(Color.red.opacity(0.85))
                             .frame(width: geo.size.width * roi.width - 28, height: 2)
+                    }
+                    if scanner.state == .idle {
+                        ProgressView().tint(.white).scaleEffect(1.3)
                     }
                 }
                 VStack {
@@ -334,12 +334,14 @@ struct ScanView: View {
         qtyText = String(max(0, currentQty + delta))
     }
 
+    /// En segundo plano iOS pausa y reanuda la cámara él solo (más rápido que apagarla y encenderla).
+    /// Al cambiar de pestaña se deja encendida 15 s por si se vuelve enseguida.
     private func updateRunning() {
-        if isActive && scenePhase == .active {
+        if isActive {
             scanner.start()
             if pending != nil { scanner.pause() }
         } else {
-            scanner.stop()
+            scanner.stop(after: 15)
         }
     }
 

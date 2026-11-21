@@ -26,21 +26,20 @@ struct CameraPreview: UIViewRepresentable {
         view.previewLayer.session = scanner.session
         view.previewLayer.videoGravity = .resizeAspectFill
         let coordinator = context.coordinator
-        view.onLayout = { coordinator.updateROI($0) }
+        view.onLayout = { coordinator.updateROI($0, force: false) }
         coordinator.attach(view)
         view.addGestureRecognizer(UITapGestureRecognizer(target: coordinator, action: #selector(Coordinator.tapped(_:))))
         return view
     }
 
-    func updateUIView(_ uiView: PreviewView, context: Context) {
-        context.coordinator.updateROI(uiView)
-    }
+    func updateUIView(_ uiView: PreviewView, context: Context) {}
 
     final class Coordinator: NSObject {
         let scanner: ScannerController
         let roi: CGSize
         private weak var view: PreviewView?
         private var observer: NSObjectProtocol?
+        private var lastBounds = CGRect.zero
 
         init(scanner: ScannerController, roi: CGSize) {
             self.scanner = scanner
@@ -57,13 +56,15 @@ struct CameraPreview: UIViewRepresentable {
             observer = NotificationCenter.default.addObserver(forName: .AVCaptureSessionDidStartRunning,
                                                               object: scanner.session, queue: .main) { [weak self] _ in
                 guard let self, let view = self.view else { return }
-                self.updateROI(view)
+                self.updateROI(view, force: true)
             }
         }
 
-        func updateROI(_ view: PreviewView) {
+        /// Solo cuando cambia el tamaño de la vista (o al arrancar la cámara), no en cada redibujado.
+        func updateROI(_ view: PreviewView, force: Bool = false) {
             let b = view.bounds
-            guard b.width > 0, b.height > 0 else { return }
+            guard b.width > 0, b.height > 0, force || b != lastBounds else { return }
+            lastBounds = b
             let rect = CGRect(x: b.width * (1 - roi.width) / 2, y: b.height * (1 - roi.height) / 2,
                               width: b.width * roi.width, height: b.height * roi.height)
             scanner.updateRegionOfInterest(layer: view.previewLayer, rect: rect)
